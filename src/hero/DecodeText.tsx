@@ -57,7 +57,8 @@ export default function DecodeText({ text, as = 'p', delayMs = 700, durationMs =
 
   const Tag = as;
   return (
-    <Tag className={['decode-text', className].filter(Boolean).join(' ')} aria-label={text}>
+    <Tag className={['decode-text', className].filter(Boolean).join(' ')}>
+      <span className="sr-only">{text}</span>
       <span aria-hidden="true">
         {words(text).map(({ start, length }, w) => (
           <React.Fragment key={start}>

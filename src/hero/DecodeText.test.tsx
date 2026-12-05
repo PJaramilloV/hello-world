@@ -29,3 +29,8 @@ test('reduced motion renders final text immediately', () => {
   const { container } = render(<DecodeText text="ML Engineer" />);
   expect(glyphs(container)).toBe('ML Engineer');
 });
+
+test('real text is present in the DOM for screen readers on non-heading elements', () => {
+  render(<DecodeText text="ML Engineer" />);
+  expect(screen.getByText('ML Engineer')).toBeInTheDocument();
+});

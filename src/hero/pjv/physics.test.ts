@@ -43,5 +43,5 @@ test('retarget can shrink', () => {
 test('large dt does not explode', () => {
   const p = createParticles(new Float32Array([50, 50, 10, 10]), 100, 100);
   stepParticles(p, { x: 50, y: 50, active: true }, 0.5);
-  for (const v of p.vel) { expect(Number.isFinite(v)).toBe(true); expect(Math.abs(v)).toBeLessThan(1e4); }
+  for (const v of Array.from(p.vel)) { expect(Number.isFinite(v)).toBe(true); expect(Math.abs(v)).toBeLessThan(1e4); }
 });
