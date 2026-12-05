@@ -1,4 +1,4 @@
-import React from "react";
+import React, { lazy, Suspense, useState } from "react";
 import GitHubIcon from '@mui/icons-material/GitHub';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import '../assets/styles/Main.scss';
@@ -6,11 +6,19 @@ import DecodeText from '../hero/DecodeText';
 import PjvMark from '../hero/pjv/PjvMark';
 import type { Mode } from '../hero/types';
 
+const HeroBackground = lazy(() => import('../hero/field/HeroBackground'));
+
 function Main({ mode }: { mode: Mode }) {
+  const [fallback, setFallback] = useState(false);
 
   return (
     <div className="container">
-      <div className="about-section">
+      <div className={`about-section${fallback ? ' hero-fallback' : ''}`}>
+        {!fallback && (
+          <Suspense fallback={null}>
+            <HeroBackground mode={mode} onFallback={() => setFallback(true)} />
+          </Suspense>
+        )}
         <div className="image-wrapper">
           <PjvMark mode={mode} />
         </div>
