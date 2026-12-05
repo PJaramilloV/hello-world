@@ -10,6 +10,7 @@ const fieldMock = {
 
 vi.mock('./webgl', () => ({ supportsWebGL2: vi.fn(() => true) }));
 vi.mock('./noiseField', () => ({ createNoiseField: vi.fn(() => fieldMock) }));
+vi.mock('../usePrefersReducedMotion', () => ({ usePrefersReducedMotion: vi.fn(() => false) }));
 
 beforeEach(() => {
   vi.mocked(createNoiseField).mockClear();
@@ -46,4 +47,15 @@ test('theme change calls setMode without recreating the field', () => {
   rerender(<HeroBackground mode="light" onFallback={() => {}} />);
   expect(createNoiseField).toHaveBeenCalledTimes(1);
   expect(fieldMock.setMode).toHaveBeenCalledWith('light');
+});
+
+test('reduced motion: theme change redraws the frozen frame', async () => {
+  const { usePrefersReducedMotion } = await import('../usePrefersReducedMotion');
+  vi.mocked(usePrefersReducedMotion).mockReturnValue(true);
+  const { rerender } = render(<HeroBackground mode="dark" onFallback={() => {}} />);
+  fieldMock.frame.mockClear();
+  rerender(<HeroBackground mode="light" onFallback={() => {}} />);
+  expect(fieldMock.setMode).toHaveBeenCalledWith('light');
+  expect(fieldMock.frame).toHaveBeenCalled();
+  vi.mocked(usePrefersReducedMotion).mockReturnValue(false);
 });

@@ -51,7 +51,7 @@ export function createNoiseField(canvas: HTMLCanvasElement, opts: { mode: Mode; 
 
   const simUniforms = () => ({
     uTime: { value: 0 }, uDt: { value: 0 }, uPointer: { value: new THREE.Vector2(10, 10) },
-    uPointerActive: { value: 0 }, uIntensity: { value: 1 }, uAspect: { value: aspect },
+    uPointerActive: { value: 0 }, uIntensity: { value: 1 }, uAspect: { value: aspect }, uXScale: { value: 1 },
   });
   Object.assign(posVar.material.uniforms, simUniforms());
   Object.assign(velVar.material.uniforms, simUniforms());
@@ -126,7 +126,6 @@ export function createNoiseField(canvas: HTMLCanvasElement, opts: { mode: Mode; 
     // Dark: additive glow. Light: premultiplied "over" so particles read on #f8f9fa.
     material.blendDst = mode === 'dark' ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor;
     material.uniforms.uAlpha.value = mode === 'dark' ? 0.11 : 0.12;
-    renderer.clear();
     material.needsUpdate = true;
   };
   setMode(opts.mode);
@@ -140,7 +139,9 @@ export function createNoiseField(canvas: HTMLCanvasElement, opts: { mode: Mode; 
     resize(width, height, nextDpr) {
       if (width <= 0 || height <= 0) return;
       dpr = nextDpr;
-      aspect = width / height;
+      const next = width / height;
+      posVar.material.uniforms.uXScale.value *= next / aspect;
+      aspect = next;
       renderer.setPixelRatio(dpr);
       renderer.setSize(width, height, false);
       renderer.clear();
@@ -160,6 +161,7 @@ export function createNoiseField(canvas: HTMLCanvasElement, opts: { mode: Mode; 
         u.uIntensity.value = intensity;
       }
       gpu.compute();
+      posVar.material.uniforms.uXScale.value = 1;
       material.uniforms.texturePosition.value = gpu.getCurrentRenderTarget(posVar).texture;
       material.uniforms.textureVelocity.value = gpu.getCurrentRenderTarget(velVar).texture;
       renderer.setRenderTarget(null);

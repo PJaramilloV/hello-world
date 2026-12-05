@@ -19,12 +19,15 @@ export default function HeroBackground({ mode, onFallback }: Props) {
   const fieldRef = useRef<NoiseField | null>(null);
   const modeRef = useRef<Mode>(mode);
   const fallbackRef = useRef(onFallback);
+  const redrawFrozenRef = useRef<(() => void) | null>(null);
   const reduced = usePrefersReducedMotion();
   fallbackRef.current = onFallback;
 
   useEffect(() => {
     modeRef.current = mode;
     fieldRef.current?.setMode(mode);
+    // With reduced motion nothing animates, so repaint the frozen frame in the new colours.
+    redrawFrozenRef.current?.();
   }, [mode]);
 
   useEffect(() => {
@@ -70,6 +73,7 @@ export default function HeroBackground({ mode, onFallback }: Props) {
       }
     };
     layout();
+    if (reduced) redrawFrozenRef.current = layout;
 
     const toSim = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
@@ -137,6 +141,7 @@ export default function HeroBackground({ mode, onFallback }: Props) {
       document.documentElement.removeEventListener('pointerleave', onLeaveWindow);
       document.removeEventListener('visibilitychange', onVisibility);
       fieldRef.current = null;
+      redrawFrozenRef.current = null;
       field.dispose();
     }
     return teardown;

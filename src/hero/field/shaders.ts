@@ -66,6 +66,7 @@ uniform vec2 uPointer;
 uniform float uPointerActive;
 uniform float uIntensity;
 uniform float uAspect;
+uniform float uXScale;
 `;
 
 /** Velocity: follow the curl-noise field, magnetic pointer (ring pull, core push), damping. */
@@ -102,7 +103,8 @@ void main(){
   vec2 uv=gl_FragCoord.xy/resolution.xy;
   vec4 data=texture2D(texturePosition,uv);
   vec2 vel=texture2D(textureVelocity,uv).xy;
-  vec2 pos=data.xy+vel*uDt;
+  // uXScale != 1 for one frame after the aspect changes, so particles fill the new width.
+  vec2 pos=vec2(data.x*uXScale,data.y)+vel*uDt;
 
   vec2 bounds=vec2(uAspect,1.0)+0.05;
   pos=mod(pos+bounds,2.0*bounds)-bounds;

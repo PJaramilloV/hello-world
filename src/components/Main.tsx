@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import GitHubIcon from '@mui/icons-material/GitHub';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import '../assets/styles/Main.scss';
@@ -6,7 +6,15 @@ import DecodeText from '../hero/DecodeText';
 import PjvMark from '../hero/pjv/PjvMark';
 import type { Mode } from '../hero/types';
 
-const HeroBackground = lazy(() => import('../hero/field/HeroBackground'));
+// If the three.js chunk fails to load (stale deploy, flaky network), fall back to the
+// static image instead of letting the rejected import take down the whole page.
+function ChunkFailed({ onFallback }: { mode: Mode; onFallback: () => void }) {
+  useEffect(() => { onFallback(); }, [onFallback]);
+  return null;
+}
+const HeroBackground = lazy<React.ComponentType<{ mode: Mode; onFallback: () => void }>>(() =>
+  import('../hero/field/HeroBackground').catch(() => ({ default: ChunkFailed })),
+);
 
 function Main({ mode }: { mode: Mode }) {
   const [fallback, setFallback] = useState(false);
