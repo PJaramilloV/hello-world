@@ -63,13 +63,14 @@ const SIM_UNIFORMS = /* glsl */ `
 uniform float uTime;
 uniform float uDt;
 uniform vec2 uPointer;
+uniform vec2 uPointerVel;
 uniform float uPointerActive;
 uniform float uIntensity;
 uniform float uAspect;
 uniform float uXScale;
 `;
 
-/** Velocity: follow the curl-noise field, magnetic pointer (ring pull, core push), damping. */
+/** Velocity: follow the curl-noise field, magnetic pointer (ring pull, core push, swirl, wake), damping. */
 export const velocityShader = /* glsl */ `
 ${SIM_UNIFORMS}
 ${SIMPLEX}
@@ -78,17 +79,19 @@ void main(){
   vec2 pos=texture2D(texturePosition,uv).xy;
   vec2 vel=texture2D(textureVelocity,uv).xy;
 
-  vec2 flow=curl2(pos*0.9,uTime*0.035)*0.11;
+  vec2 flow=curl2(pos*0.9,uTime*0.08)*0.16;
   vel+=(flow*uIntensity-vel)*1.6*uDt;
 
   vec2 d=uPointer-pos;
   float r2=dot(d,d);
   vec2 dir=d/sqrt(r2+1e-5);
   vec2 tangent=vec2(-dir.y,dir.x);
-  float pull=0.9*exp(-r2/0.05);
-  float push=2.2*exp(-r2/0.004);
-  float swirl=0.6*exp(-r2/0.02);
-  vel+=uPointerActive*(dir*(pull-push)+tangent*swirl)*uDt;
+  float pull=1.8*exp(-r2/0.05);
+  float push=4.0*exp(-r2/0.004);
+  float swirl=1.2*exp(-r2/0.02);
+  // Wake: particles near the cursor are dragged toward its velocity, so moving stirs the field.
+  float wake=exp(-r2/0.03);
+  vel+=uPointerActive*((dir*(pull-push)+tangent*swirl)*uDt+(uPointerVel-vel)*wake*6.0*uDt);
 
   vel*=exp(-0.9*uDt);
   gl_FragColor=vec4(vel,0.0,1.0);

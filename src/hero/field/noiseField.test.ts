@@ -1,6 +1,6 @@
 import { createNoiseField } from './noiseField';
 
-const computes: Array<Record<string, number>> = [];
+const computes: Array<{ uXScale: number; pointerVel: { x: number; y: number } }> = [];
 
 vi.mock('three', async (orig) => {
   const real = await orig<typeof import('three')>();
@@ -28,12 +28,16 @@ vi.mock('three/examples/jsm/misc/GPUComputationRenderer.js', () => ({
     init() { return null; }
     compute() {
       const pos = this.vars.find((v) => v.name === 'texturePosition')!;
-      computes.push({ uXScale: pos.material.uniforms.uXScale.value as number });
+      const vel = this.vars.find((v) => v.name === 'textureVelocity')!;
+      const pv = vel.material.uniforms.uPointerVel.value as { x: number; y: number };
+      computes.push({ uXScale: pos.material.uniforms.uXScale.value as number, pointerVel: { x: pv.x, y: pv.y } });
     }
     getCurrentRenderTarget() { return { texture: {} }; }
     dispose() {}
   },
 }));
+
+beforeEach(() => { computes.length = 0; });
 
 test('widening the view stretches particle x positions once, then stops', () => {
   const field = createNoiseField(document.createElement('canvas'), { mode: 'dark', texSize: 128 });
@@ -43,4 +47,16 @@ test('widening the view stretches particle x positions once, then stops', () => 
   field.frame(1 / 60, 1);
   field.frame(1 / 60, 1);
   expect(computes.map((c) => c.uXScale)).toEqual([1, 3, 1]);
+});
+
+test('moving the pointer feeds its velocity to the sim; releasing clears it', () => {
+  const field = createNoiseField(document.createElement('canvas'), { mode: 'dark', texSize: 128 });
+  field.setPointer({ x: 0, y: 0, active: true });
+  field.frame(1 / 60, 1);
+  field.setPointer({ x: 0.05, y: 0, active: true });
+  field.frame(1 / 60, 1);
+  expect(computes[1].pointerVel.x).toBeGreaterThan(0);
+  field.setPointer({ x: 10, y: 10, active: false });
+  field.frame(1 / 60, 1);
+  expect(computes[2].pointerVel).toEqual({ x: 0, y: 0 });
 });

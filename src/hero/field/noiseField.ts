@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GPUComputationRenderer, type Variable } from 'three/examples/jsm/misc/GPUComputationRenderer.js';
 import type { Mode } from '../types';
 import { heroPalette } from '../palette';
+import { createPointerMotion } from './pointerMotion';
 import { positionShader, renderFragmentShader, renderVertexShader, velocityShader } from './shaders';
 
 export interface NoiseField {
@@ -50,7 +51,7 @@ export function createNoiseField(canvas: HTMLCanvasElement, opts: { mode: Mode; 
   gpu.setVariableDependencies(velVar, [posVar, velVar]);
 
   const simUniforms = () => ({
-    uTime: { value: 0 }, uDt: { value: 0 }, uPointer: { value: new THREE.Vector2(10, 10) },
+    uTime: { value: 0 }, uDt: { value: 0 }, uPointer: { value: new THREE.Vector2(10, 10) }, uPointerVel: { value: new THREE.Vector2() },
     uPointerActive: { value: 0 }, uIntensity: { value: 1 }, uAspect: { value: aspect }, uXScale: { value: 1 },
   });
   Object.assign(posVar.material.uniforms, simUniforms());
@@ -117,6 +118,8 @@ export function createNoiseField(canvas: HTMLCanvasElement, opts: { mode: Mode; 
   let time = 0;
   const pointer = new THREE.Vector2(10, 10);
   let pointerActive = 0;
+  const motion = createPointerMotion();
+  const pointerVel = new THREE.Vector2();
 
   const setMode = (mode: Mode) => {
     const { stops } = heroPalette(mode);
@@ -152,11 +155,19 @@ export function createNoiseField(canvas: HTMLCanvasElement, opts: { mode: Mode; 
     },
     frame(dt, intensity) {
       time += dt * (0.5 + 0.5 * intensity);
+      if (pointerActive) {
+        const v = motion.update(pointer.x, pointer.y, dt);
+        pointerVel.set(v.x, v.y);
+      } else {
+        motion.reset();
+        pointerVel.set(0, 0);
+      }
       for (const v of [posVar, velVar]) {
         const u = v.material.uniforms;
         u.uTime.value = time;
         u.uDt.value = dt;
         u.uPointer.value.copy(pointer);
+        u.uPointerVel.value.copy(pointerVel);
         u.uPointerActive.value = pointerActive * intensity;
         u.uIntensity.value = intensity;
       }
