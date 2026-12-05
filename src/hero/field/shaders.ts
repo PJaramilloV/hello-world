@@ -86,11 +86,11 @@ void main(){
   float r2=dot(d,d);
   vec2 dir=d/sqrt(r2+1e-5);
   vec2 tangent=vec2(-dir.y,dir.x);
-  float pull=1.8*exp(-r2/0.05);
+  float pull=1.8*exp(-r2/0.15);
   float push=4.0*exp(-r2/0.004);
-  float swirl=1.2*exp(-r2/0.02);
+  float swirl=1.2*exp(-r2/0.06);
   // Wake: particles near the cursor are dragged toward its velocity, so moving stirs the field.
-  float wake=exp(-r2/0.03);
+  float wake=exp(-r2/0.08);
   vel+=uPointerActive*((dir*(pull-push)+tangent*swirl)*uDt+(uPointerVel-vel)*wake*6.0*uDt);
 
   vel*=exp(-0.9*uDt);
