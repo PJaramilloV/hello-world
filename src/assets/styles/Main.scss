@@ -36,6 +36,10 @@
         display: none;
     }
 
+    h1, p {
+        font-family: "Space Grotesk", sans-serif;
+    }
+
     p {
         font-size: 1.5em;
         margin-block-start: 0px;
@@ -153,4 +157,28 @@
             width: 100%;
         }
     }
+}
+.decode-char {
+    position: relative;
+    display: inline-block;
+
+    &::before {
+        content: attr(data-ghost);
+        visibility: hidden;
+    }
+
+    .decode-glyph {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        transform: translateX(-50%);
+    }
+}
+
+.decode-word {
+    white-space: nowrap;
+}
+
+.decode-space {
+    white-space: pre;
 }

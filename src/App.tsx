@@ -10,9 +10,10 @@ import {
 } from "./components";
 import FadeIn from './components/FadeIn';
 import './index.scss';
+import type { Mode } from './hero/types';
 
 function App() {
-    const [mode, setMode] = useState<string>('dark');
+    const [mode, setMode] = useState<Mode>('dark');
 
     const handleModeChange = () => {
         if (mode === 'dark') {
@@ -30,7 +31,7 @@ function App() {
     <div className={`main-container ${mode === 'dark' ? 'dark-mode' : 'light-mode'}`}>
         <Navigation parentToChild={{mode}} modeChange={handleModeChange}/>
         <FadeIn transitionDuration={700}>
-            <Main/>
+            <Main mode={mode}/>
             <Expertise/>
             <Timeline/>
             <PersonalProjects/>

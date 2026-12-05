@@ -2,8 +2,10 @@ import React from "react";
 import GitHubIcon from '@mui/icons-material/GitHub';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import '../assets/styles/Main.scss';
+import DecodeText from '../hero/DecodeText';
+import type { Mode } from '../hero/types';
 
-function Main() {
+function Main({ mode }: { mode: Mode }) {
 
   return (
     <div className="container">
@@ -16,8 +18,8 @@ function Main() {
             <a href="https://github.com/pjaramillov" target="_blank" rel="noreferrer"><GitHubIcon/></a>
             <a href="https://www.linkedin.com/in/pablo-jaramillo-vesperinas/" target="_blank" rel="noreferrer"><LinkedInIcon/></a>
           </div>
-          <h1>Pablo Jaramillo</h1>
-          <p>ML Engineer</p>
+          <DecodeText as="h1" text="Pablo Jaramillo" />
+          <DecodeText text="ML Engineer" delayMs={1100} />
 
           <div className="mobile_social_icons">
             <a href="https://github.com/pjaramillov" target="_blank" rel="noreferrer"><GitHubIcon/></a>
