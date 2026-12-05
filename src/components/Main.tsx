@@ -3,6 +3,7 @@ import GitHubIcon from '@mui/icons-material/GitHub';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import '../assets/styles/Main.scss';
 import DecodeText from '../hero/DecodeText';
+import PjvMark from '../hero/pjv/PjvMark';
 import type { Mode } from '../hero/types';
 
 function Main({ mode }: { mode: Mode }) {
@@ -11,7 +12,7 @@ function Main({ mode }: { mode: Mode }) {
     <div className="container">
       <div className="about-section">
         <div className="image-wrapper">
-          <img src="https://purepng.com/public/uploads/large/31508450097pvfewr0ivkfpo5tyz6do1gcgnwevbei6hcaromkvzral2l2yuzl0dxharwhya5ravvbn6aqdh1xi6mhp1ecbwdtknnzbhq9qqisy.png" alt="Avatar" />
+          <PjvMark mode={mode} />
         </div>
         <div className="content">
           <div className="social_icons">

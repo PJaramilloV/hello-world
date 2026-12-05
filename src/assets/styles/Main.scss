@@ -20,6 +20,7 @@
 .about-section .content {
     text-align: left;
     z-index: 2;
+    min-width: 0;
 
     .social_icons {
         display: flex;
@@ -55,10 +56,13 @@
 
 .about-section .image-wrapper {
     z-index: 2;
-    img {
-        width: 150px;
-        border-radius: 50%;
-        background-color: white;
+    flex-shrink: 0;
+
+    .pjv-mark {
+        display: block;
+        width: 200px;
+        height: 116px;
+        touch-action: pan-y;
     }
 }
 
@@ -155,6 +159,11 @@
         .about-section .image-wrapper {
             padding-left: 5%;
             width: 100%;
+
+            .pjv-mark {
+                width: 180px;
+                height: 105px;
+            }
         }
     }
 }
@@ -177,8 +186,4 @@
 
 .decode-word {
     white-space: nowrap;
-}
-
-.decode-space {
-    white-space: pre;
 }
