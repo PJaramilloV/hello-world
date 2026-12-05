@@ -119,8 +119,12 @@ p, a, h1, h2, h3, h4, h5, label, button {
     color: #0d1116;
   }
 
-  .about-section {
+  .about-section.hero-fallback {
     background-image: url("./assets/images/bg-light.png");
+  }
+
+  .about-section::after {
+    background: radial-gradient(ellipse 50% 42% at 42% 52%, rgba(248, 249, 250, 0.75), rgba(248, 249, 250, 0) 75%);
   }
 
   .skills-container svg {

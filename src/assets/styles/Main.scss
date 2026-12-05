@@ -10,16 +10,41 @@
     width: 100%;
     padding: 0px 15%;
     min-height: 700px;
-    background-image: url("../images/bg-dark.png");
-    background-repeat: no-repeat;
-    background-size: cover;
-    background-attachment: fixed;
-    background-position: center;
+    position: relative;
+    overflow: hidden;
+
+    &.hero-fallback {
+        background-image: url("../images/bg-dark.png");
+        background-repeat: no-repeat;
+        background-size: cover;
+        background-attachment: fixed;
+        background-position: center;
+    }
+
+    .hero-field {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+        pointer-events: none;
+    }
+
+    // Soft scrim so the name stays legible over bright particle clusters.
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: radial-gradient(ellipse 50% 42% at 42% 52%, rgba(13, 17, 22, 0.7), rgba(13, 17, 22, 0) 75%);
+    }
 }
 
 .about-section .content {
     text-align: left;
     z-index: 2;
+    min-width: 0;
 
     .social_icons {
         display: flex;
@@ -34,6 +59,10 @@
 
     .mobile_social_icons {
         display: none;
+    }
+
+    h1, p {
+        font-family: "Space Grotesk", sans-serif;
     }
 
     p {
@@ -51,10 +80,13 @@
 
 .about-section .image-wrapper {
     z-index: 2;
-    img {
-        width: 150px;
-        border-radius: 50%;
-        background-color: white;
+    flex-shrink: 0;
+
+    .pjv-mark {
+        display: block;
+        width: 200px;
+        height: 116px;
+        touch-action: pan-y;
     }
 }
 
@@ -151,6 +183,43 @@
         .about-section .image-wrapper {
             padding-left: 5%;
             width: 100%;
+
+            .pjv-mark {
+                width: 180px;
+                height: 105px;
+            }
         }
     }
+}
+.decode-char {
+    position: relative;
+    display: inline-block;
+
+    &::before {
+        content: attr(data-ghost);
+        visibility: hidden;
+    }
+
+    .decode-glyph {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        transform: translateX(-50%);
+    }
+}
+
+.decode-word {
+    white-space: nowrap;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }
