@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import AppBar from '@mui/material/AppBar';
+import BlurOffIcon from '@mui/icons-material/BlurOff';
+import BlurOnIcon from '@mui/icons-material/BlurOn';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -19,7 +21,7 @@ import Toolbar from '@mui/material/Toolbar';
 const drawerWidth = 240;
 const navItems = [['Expertise', 'expertise'], ['History', 'history'], ['Projects', 'projects'], ['Contact', 'contact']];
 
-function Navigation({parentToChild, modeChange}: any) {
+function Navigation({parentToChild, modeChange, field}: any) {
 
   const {mode} = parentToChild;
 
@@ -87,11 +89,26 @@ function Navigation({parentToChild, modeChange}: any) {
           >
             <MenuIcon />
           </IconButton>
-          {mode === 'dark' ? (
-            <LightModeIcon onClick={() => modeChange()}/>
-          ) : (
-            <DarkModeIcon onClick={() => modeChange()}/>
-          )}
+          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            {mode === 'dark' ? (
+              <LightModeIcon onClick={() => modeChange()}/>
+            ) : (
+              <DarkModeIcon onClick={() => modeChange()}/>
+            )}
+            {field && (
+              <IconButton
+                className="field-toggle"
+                color="inherit"
+                size="small"
+                aria-label={`Turn background animation ${field.enabled ? 'off' : 'on'}`}
+                title={`Turn background animation ${field.enabled ? 'off' : 'on'}`}
+                onClick={field.onToggle}
+                sx={{ ml: 1.5 }}
+              >
+                {field.enabled ? <BlurOnIcon /> : <BlurOffIcon />}
+              </IconButton>
+            )}
+          </Box>
           <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
             {navItems.map((item) => (
               <Button key={item[0]} onClick={() => scrollToSection(item[1])} sx={{ color: '#fff' }}>
