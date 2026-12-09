@@ -1,12 +1,14 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import Main from './Main';
 
-// Simulates a 404 / network error on the lazily loaded three.js chunk.
-vi.mock('../hero/field/HeroBackground', () => { throw new Error('Failed to fetch dynamically imported module'); });
+test('shows the static hero image when the page field failed', () => {
+  const { container } = render(<Main mode="dark" fieldFailed />);
+  expect(container.querySelector('.about-section')).toHaveClass('hero-fallback');
+});
 
-test('a failed background chunk falls back to the static image instead of crashing', async () => {
+test('no fallback and no field canvas of its own by default', () => {
   const { container } = render(<Main mode="dark" />);
-  await waitFor(() => expect(container.querySelector('.about-section')).toHaveClass('hero-fallback'));
-  expect(container.querySelector('h1')).toBeInTheDocument();
+  expect(container.querySelector('.about-section')).not.toHaveClass('hero-fallback');
+  expect(container.querySelector('.hero-field, .page-field')).toBeNull();
 });

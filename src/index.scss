@@ -164,3 +164,17 @@ p, a, h1, h2, h3, h4, h5, label, button {
     }
   }
 }
+
+// The particle field: one canvas fixed behind the whole page.
+.main-container.page-field-on {
+  isolation: isolate;
+}
+
+.page-field {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}

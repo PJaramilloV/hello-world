@@ -1,6 +1,6 @@
 import React from 'react';
 import { render } from '@testing-library/react';
-import HeroBackground from './HeroBackground';
+import PageField from './PageField';
 import { supportsWebGL2 } from './webgl';
 import { createNoiseField } from './noiseField';
 
@@ -21,7 +21,7 @@ beforeEach(() => {
 test('falls back when WebGL2 unsupported', () => {
   vi.mocked(supportsWebGL2).mockReturnValue(false);
   const onFallback = vi.fn();
-  render(<HeroBackground mode="dark" onFallback={onFallback} />);
+  render(<PageField mode="dark" onFallback={onFallback} />);
   expect(onFallback).toHaveBeenCalled();
   expect(createNoiseField).not.toHaveBeenCalled();
 });
@@ -29,22 +29,23 @@ test('falls back when WebGL2 unsupported', () => {
 test('falls back when the field cannot be created', () => {
   vi.mocked(createNoiseField).mockImplementationOnce(() => { throw new Error('no float textures'); });
   const onFallback = vi.fn();
-  render(<HeroBackground mode="dark" onFallback={onFallback} />);
+  render(<PageField mode="dark" onFallback={onFallback} />);
   expect(onFallback).toHaveBeenCalled();
 });
 
 test('falls back on webglcontextlost', () => {
   const onFallback = vi.fn();
-  const { container } = render(<HeroBackground mode="dark" onFallback={onFallback} />);
+  const { container } = render(<PageField mode="dark" onFallback={onFallback} />);
   expect(onFallback).not.toHaveBeenCalled();
+  expect(container.querySelector('canvas')).toHaveClass('page-field');
   container.querySelector('canvas')!.dispatchEvent(new Event('webglcontextlost'));
   expect(onFallback).toHaveBeenCalled();
   expect(fieldMock.dispose).toHaveBeenCalled();
 });
 
 test('theme change calls setMode without recreating the field', () => {
-  const { rerender } = render(<HeroBackground mode="dark" onFallback={() => {}} />);
-  rerender(<HeroBackground mode="light" onFallback={() => {}} />);
+  const { rerender } = render(<PageField mode="dark" onFallback={() => {}} />);
+  rerender(<PageField mode="light" onFallback={() => {}} />);
   expect(createNoiseField).toHaveBeenCalledTimes(1);
   expect(fieldMock.setMode).toHaveBeenCalledWith('light');
 });
@@ -52,9 +53,9 @@ test('theme change calls setMode without recreating the field', () => {
 test('reduced motion: theme change redraws the frozen frame', async () => {
   const { usePrefersReducedMotion } = await import('../usePrefersReducedMotion');
   vi.mocked(usePrefersReducedMotion).mockReturnValue(true);
-  const { rerender } = render(<HeroBackground mode="dark" onFallback={() => {}} />);
+  const { rerender } = render(<PageField mode="dark" onFallback={() => {}} />);
   fieldMock.frame.mockClear();
-  rerender(<HeroBackground mode="light" onFallback={() => {}} />);
+  rerender(<PageField mode="light" onFallback={() => {}} />);
   expect(fieldMock.setMode).toHaveBeenCalledWith('light');
   expect(fieldMock.frame).toHaveBeenCalled();
   vi.mocked(usePrefersReducedMotion).mockReturnValue(false);

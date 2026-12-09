@@ -14,7 +14,7 @@ interface Props {
   onFallback: () => void;
 }
 
-export default function HeroBackground({ mode, onFallback }: Props) {
+export default function PageField({ mode, onFallback }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fieldRef = useRef<NoiseField | null>(null);
   const modeRef = useRef<Mode>(mode);
@@ -48,7 +48,7 @@ export default function HeroBackground({ mode, onFallback }: Props) {
     fieldRef.current = field;
 
     const scheduler = createFrameScheduler(FIELD_SCHEDULE, performance.now());
-    let raf = 0, last = performance.now(), visible = true, disposed = false;
+    let raf = 0, last = performance.now(), disposed = false;
 
     const stop = () => { cancelAnimationFrame(raf); raf = 0; };
     const loop = (now: number) => {
@@ -59,7 +59,7 @@ export default function HeroBackground({ mode, onFallback }: Props) {
       field.frame(dt, scheduler.intensity(now));
     };
     const start = () => {
-      if (raf || disposed || reduced || !visible || document.hidden) return;
+      if (raf || disposed || reduced || document.hidden) return;
       last = performance.now();
       raf = requestAnimationFrame(loop);
     };
@@ -103,17 +103,9 @@ export default function HeroBackground({ mode, onFallback }: Props) {
     };
 
     let ro: ResizeObserver | undefined;
-    let io: IntersectionObserver | undefined;
     if (typeof ResizeObserver !== 'undefined') {
       ro = new ResizeObserver(layout);
       ro.observe(canvas);
-    }
-    if (typeof IntersectionObserver !== 'undefined') {
-      io = new IntersectionObserver(([entry]) => {
-        visible = entry.isIntersecting;
-        if (visible) start(); else stop();
-      });
-      io.observe(canvas);
     }
 
     canvas.addEventListener('webglcontextlost', onContextLost);
@@ -132,7 +124,6 @@ export default function HeroBackground({ mode, onFallback }: Props) {
       disposed = true;
       stop();
       ro?.disconnect();
-      io?.disconnect();
       canvas!.removeEventListener('webglcontextlost', onContextLost);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onMove);
@@ -147,5 +138,5 @@ export default function HeroBackground({ mode, onFallback }: Props) {
     return teardown;
   }, [reduced]);
 
-  return <canvas ref={canvasRef} className="hero-field" aria-hidden="true" />;
+  return <canvas ref={canvasRef} className="page-field" aria-hidden="true" />;
 }
