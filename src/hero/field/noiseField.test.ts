@@ -1,6 +1,6 @@
 import { createNoiseField } from './noiseField';
 
-const computes: Array<{ uXScale: number; pointerVel: { x: number; y: number } }> = [];
+const computes: Array<{ uXScale: number; pointerVel: { x: number; y: number }; scrollVel: unknown }> = [];
 
 vi.mock('three', async (orig) => {
   const real = await orig<typeof import('three')>();
@@ -30,7 +30,7 @@ vi.mock('three/examples/jsm/misc/GPUComputationRenderer.js', () => ({
       const pos = this.vars.find((v) => v.name === 'texturePosition')!;
       const vel = this.vars.find((v) => v.name === 'textureVelocity')!;
       const pv = vel.material.uniforms.uPointerVel.value as { x: number; y: number };
-      computes.push({ uXScale: pos.material.uniforms.uXScale.value as number, pointerVel: { x: pv.x, y: pv.y } });
+      computes.push({ uXScale: pos.material.uniforms.uXScale.value as number, pointerVel: { x: pv.x, y: pv.y }, scrollVel: vel.material.uniforms.uScrollVel?.value });
     }
     getCurrentRenderTarget() { return { texture: {} }; }
     dispose() {}
@@ -59,4 +59,11 @@ test('moving the pointer feeds its velocity to the sim; releasing clears it', ()
   field.setPointer({ x: 10, y: 10, active: false });
   field.frame(1 / 60, 1);
   expect(computes[2].pointerVel).toEqual({ x: 0, y: 0 });
+});
+
+test('scroll velocity reaches the simulation', () => {
+  const field = createNoiseField(document.createElement('canvas'), { mode: 'dark', texSize: 128 });
+  field.setScroll(1.5);
+  field.frame(1 / 60, 1);
+  expect(computes[0].scrollVel).toBe(1.5);
 });

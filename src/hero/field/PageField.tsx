@@ -5,9 +5,11 @@ import { createFrameScheduler, FIELD_SCHEDULE } from './scheduler';
 import { supportsWebGL2 } from './webgl';
 import { createNoiseField, type NoiseField } from './noiseField';
 import { fieldPixelRatio } from './resolution';
+import { createPointerMotion } from './pointerMotion';
 
 const MAX_DT = 1 / 30;
 const REDUCED_MOTION_STEPS = 120;
+const MAX_SCROLL_SPEED = 6; // field units/s (1 viewport height = 2 units)
 
 interface Props {
   mode: Mode;
@@ -49,6 +51,9 @@ export default function PageField({ mode, onFallback }: Props) {
 
     const scheduler = createFrameScheduler(FIELD_SCHEDULE, performance.now());
     let raf = 0, last = performance.now(), disposed = false;
+    // Scroll position in field units, turned into a smoothed, capped velocity.
+    const scrollMotion = createPointerMotion(MAX_SCROLL_SPEED);
+    const scrollPos = () => window.scrollY / (Math.max(window.innerHeight, 1) / 2);
 
     const stop = () => { cancelAnimationFrame(raf); raf = 0; };
     const loop = (now: number) => {
@@ -56,11 +61,14 @@ export default function PageField({ mode, onFallback }: Props) {
       if (!scheduler.shouldRender(now)) return;
       const dt = Math.min((now - last) / 1000, MAX_DT);
       last = now;
+      field.setScroll(scrollMotion.update(0, scrollPos(), dt).y);
       field.frame(dt, scheduler.intensity(now));
     };
     const start = () => {
       if (raf || disposed || reduced || document.hidden) return;
       last = performance.now();
+      // Forget where the page was, so scrolling done while paused doesn't fling the field.
+      scrollMotion.reset();
       raf = requestAnimationFrame(loop);
     };
 
@@ -94,6 +102,7 @@ export default function PageField({ mode, onFallback }: Props) {
       field.setPointer({ x: 10, y: 10, active: false });
     };
     const onLeaveWindow = () => field.setPointer({ x: 10, y: 10, active: false });
+    const onScroll = () => scheduler.notifyActivity(performance.now());
     const onVisibility = () => (document.hidden ? stop() : start());
 
     const onContextLost = (e: Event) => {
@@ -116,6 +125,7 @@ export default function PageField({ mode, onFallback }: Props) {
       window.addEventListener('pointercancel', onRelease);
       document.documentElement.addEventListener('pointerleave', onLeaveWindow);
       document.addEventListener('visibilitychange', onVisibility);
+      window.addEventListener('scroll', onScroll, { passive: true });
     }
     start();
 
@@ -131,6 +141,7 @@ export default function PageField({ mode, onFallback }: Props) {
       window.removeEventListener('pointercancel', onRelease);
       document.documentElement.removeEventListener('pointerleave', onLeaveWindow);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('scroll', onScroll);
       fieldRef.current = null;
       redrawFrozenRef.current = null;
       field.dispose();

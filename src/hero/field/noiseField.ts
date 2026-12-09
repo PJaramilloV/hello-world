@@ -8,6 +8,8 @@ import { positionShader, renderFragmentShader, renderVertexShader, velocityShade
 export interface NoiseField {
   setPointer(p: { x: number; y: number; active: boolean }): void;
   setMode(mode: Mode): void;
+  /** Page scroll velocity in field units/s (1 viewport height = 2 units); positive when scrolling down. */
+  setScroll(velocity: number): void;
   resize(width: number, height: number, dpr: number): void;
   frame(dt: number, intensity: number): void;
   dispose(): void;
@@ -52,7 +54,7 @@ export function createNoiseField(canvas: HTMLCanvasElement, opts: { mode: Mode; 
 
   const simUniforms = () => ({
     uTime: { value: 0 }, uDt: { value: 0 }, uPointer: { value: new THREE.Vector2(10, 10) }, uPointerVel: { value: new THREE.Vector2() },
-    uPointerActive: { value: 0 }, uIntensity: { value: 1 }, uAspect: { value: aspect }, uXScale: { value: 1 },
+    uPointerActive: { value: 0 }, uIntensity: { value: 1 }, uAspect: { value: aspect }, uXScale: { value: 1 }, uScrollVel: { value: 0 },
   });
   Object.assign(posVar.material.uniforms, simUniforms());
   Object.assign(velVar.material.uniforms, simUniforms());
@@ -120,6 +122,7 @@ export function createNoiseField(canvas: HTMLCanvasElement, opts: { mode: Mode; 
   let pointerActive = 0;
   const motion = createPointerMotion();
   const pointerVel = new THREE.Vector2();
+  let scrollVel = 0;
 
   const setMode = (mode: Mode) => {
     const { stops } = heroPalette(mode);
@@ -139,6 +142,9 @@ export function createNoiseField(canvas: HTMLCanvasElement, opts: { mode: Mode; 
       pointerActive = active ? 1 : 0;
     },
     setMode,
+    setScroll(velocity) {
+      scrollVel = Number.isFinite(velocity) ? velocity : 0;
+    },
     resize(width, height, nextDpr) {
       if (width <= 0 || height <= 0) return;
       dpr = nextDpr;
@@ -170,6 +176,7 @@ export function createNoiseField(canvas: HTMLCanvasElement, opts: { mode: Mode; 
         u.uPointerVel.value.copy(pointerVel);
         u.uPointerActive.value = pointerActive * intensity;
         u.uIntensity.value = intensity;
+        u.uScrollVel.value = scrollVel;
       }
       gpu.compute();
       posVar.material.uniforms.uXScale.value = 1;

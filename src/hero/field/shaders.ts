@@ -68,6 +68,7 @@ uniform float uPointerActive;
 uniform float uIntensity;
 uniform float uAspect;
 uniform float uXScale;
+uniform float uScrollVel;
 `;
 
 /** Velocity: follow the curl-noise field, magnetic pointer (ring pull, core push, swirl, wake), damping. */
@@ -92,6 +93,10 @@ void main(){
   // Wake: particles near the cursor are dragged toward its velocity, so moving stirs the field.
   float wake=exp(-r2/0.08);
   vel+=uPointerActive*((dir*(pull-push)+tangent*swirl)*uDt+(uPointerVel-vel)*wake*6.0*uDt);
+
+  // Scroll drag: the page content moves at uScrollVel; pull particles toward 35% of it.
+  // 2.5/s is the combined flow-follow + damping rate, so that is the steady state.
+  vel.y+=uScrollVel*0.35*2.5*uDt;
 
   vel*=exp(-0.9*uDt);
   gl_FragColor=vec4(vel,0.0,1.0);

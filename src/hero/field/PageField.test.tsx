@@ -1,11 +1,11 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import PageField from './PageField';
 import { supportsWebGL2 } from './webgl';
 import { createNoiseField } from './noiseField';
 
 const fieldMock = {
-  setPointer: vi.fn(), setMode: vi.fn(), resize: vi.fn(), frame: vi.fn(), dispose: vi.fn(),
+  setPointer: vi.fn(), setMode: vi.fn(), setScroll: vi.fn(), resize: vi.fn(), frame: vi.fn(), dispose: vi.fn(),
 };
 
 vi.mock('./webgl', () => ({ supportsWebGL2: vi.fn(() => true) }));
@@ -72,4 +72,83 @@ test('sizes the field with the capped pixel ratio', () => {
   expect(ratio).toBeCloseTo(Math.sqrt(2.5e6 / (2560 * 1300)), 3);
   rectSpy.mockRestore();
   Object.defineProperty(window, 'devicePixelRatio', { value: original, configurable: true });
+});
+
+describe('scroll drag', () => {
+  const setScrollY = (y: number) => {
+    Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+    window.dispatchEvent(new Event('scroll'));
+  };
+  const setHidden = (hidden: boolean) => {
+    Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'Date'] });
+    Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    fieldMock.setScroll.mockClear();
+    fieldMock.frame.mockClear();
+  });
+  afterEach(() => {
+    cleanup();
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    vi.useRealTimers();
+  });
+
+  test('scrolling down drags the field upward', () => {
+    render(<PageField mode="dark" onFallback={() => {}} />);
+    vi.advanceTimersByTime(50);
+    setScrollY(400);
+    vi.advanceTimersByTime(50);
+    expect(fieldMock.setScroll.mock.calls.at(-1)![0]).toBeGreaterThan(0);
+  });
+
+  test('a huge jump is capped at 6 units/s', () => {
+    render(<PageField mode="dark" onFallback={() => {}} />);
+    vi.advanceTimersByTime(50);
+    setScrollY(50000);
+    vi.advanceTimersByTime(200);
+    const max = Math.max(...fieldMock.setScroll.mock.calls.map((c) => Math.abs(c[0])));
+    expect(max).toBeLessThanOrEqual(6 + 1e-9);
+    expect(max).toBeGreaterThan(0);
+  });
+
+  test('no drag spike when the tab comes back after scrolling while hidden', () => {
+    render(<PageField mode="dark" onFallback={() => {}} />);
+    vi.advanceTimersByTime(50);
+    setHidden(true);
+    setScrollY(9000);
+    setHidden(false);
+    fieldMock.setScroll.mockClear();
+    vi.advanceTimersByTime(60);
+    expect(fieldMock.setScroll.mock.calls[0][0]).toBe(0);
+  });
+
+  test('scrolling wakes the field from its idle frame rate', () => {
+    render(<PageField mode="dark" onFallback={() => {}} />);
+    vi.advanceTimersByTime(6000);
+    fieldMock.frame.mockClear();
+    vi.advanceTimersByTime(400);
+    const idle = fieldMock.frame.mock.calls.length;
+    setScrollY(100);
+    fieldMock.frame.mockClear();
+    vi.advanceTimersByTime(400);
+    const awake = fieldMock.frame.mock.calls.length;
+    // The fake clock ticks every 16 ms, just under the 60 fps interval, so 'awake' reads
+    // about 30 fps here; it is still clearly above the 24 fps idle rate.
+    expect(awake).toBeGreaterThan(idle + 2);
+  });
+
+  test('reduced motion: no scroll drag', async () => {
+    const { usePrefersReducedMotion } = await import('../usePrefersReducedMotion');
+    vi.mocked(usePrefersReducedMotion).mockReturnValue(true);
+    render(<PageField mode="dark" onFallback={() => {}} />);
+    setScrollY(400);
+    vi.advanceTimersByTime(100);
+    expect(fieldMock.setScroll.mock.calls.filter((c) => c[0] !== 0)).toHaveLength(0);
+    vi.mocked(usePrefersReducedMotion).mockReturnValue(false);
+  });
 });
