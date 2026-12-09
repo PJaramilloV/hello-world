@@ -6,6 +6,8 @@ import { supportsWebGL2 } from './webgl';
 import { createNoiseField, type NoiseField } from './noiseField';
 import { fieldPixelRatio } from './resolution';
 import { createPointerMotion } from './pointerMotion';
+import { statsRequested } from './statsFlag';
+import { createFieldStats, type FieldStats } from './fieldStats';
 
 const MAX_DT = 1 / 30;
 const REDUCED_MOTION_STEPS = 120;
@@ -40,9 +42,10 @@ export default function PageField({ mode, onFallback }: Props) {
       return;
     }
 
+    const texSize = window.innerWidth >= 768 ? 256 : 128;
     let field: NoiseField;
     try {
-      field = createNoiseField(canvas, { mode: modeRef.current, texSize: window.innerWidth >= 768 ? 256 : 128 });
+      field = createNoiseField(canvas, { mode: modeRef.current, texSize });
     } catch {
       fallbackRef.current();
       return;
@@ -51,6 +54,7 @@ export default function PageField({ mode, onFallback }: Props) {
 
     const scheduler = createFrameScheduler(FIELD_SCHEDULE, performance.now());
     let raf = 0, last = performance.now(), disposed = false;
+    let stats: FieldStats | undefined;
     // Scroll position in field units, turned into a smoothed, capped velocity.
     const scrollMotion = createPointerMotion(MAX_SCROLL_SPEED);
     const scrollPos = () => window.scrollY / (Math.max(window.innerHeight, 1) / 2);
@@ -58,11 +62,14 @@ export default function PageField({ mode, onFallback }: Props) {
     const stop = () => { cancelAnimationFrame(raf); raf = 0; };
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
+      stats?.tick(now, scheduler.intensity(now) < 1);
       if (!scheduler.shouldRender(now)) return;
       const dt = Math.min((now - last) / 1000, MAX_DT);
       last = now;
       field.setScroll(scrollMotion.update(0, scrollPos(), dt).y);
-      field.frame(dt, scheduler.intensity(now));
+      const intensity = scheduler.intensity(now);
+      if (stats) stats.measure(() => field.frame(dt, intensity));
+      else field.frame(dt, intensity);
     };
     const start = () => {
       if (raf || disposed || reduced || document.hidden) return;
@@ -82,6 +89,8 @@ export default function PageField({ mode, onFallback }: Props) {
     };
     layout();
     if (reduced) redrawFrozenRef.current = layout;
+    // Debug meter, only with ?stats in the URL.
+    if (statsRequested()) stats = createFieldStats(canvas, field, { particles: texSize * texSize }, layout);
 
     const toSim = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
@@ -133,6 +142,7 @@ export default function PageField({ mode, onFallback }: Props) {
       if (disposed) return;
       disposed = true;
       stop();
+      stats?.dispose();
       ro?.disconnect();
       canvas!.removeEventListener('webglcontextlost', onContextLost);
       window.removeEventListener('pointermove', onMove);

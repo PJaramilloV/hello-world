@@ -3,11 +3,13 @@ import { cleanup, render } from '@testing-library/react';
 import PageField from './PageField';
 import { supportsWebGL2 } from './webgl';
 import { createNoiseField } from './noiseField';
+import { statsRequested } from './statsFlag';
 
 const fieldMock = {
   setPointer: vi.fn(), setMode: vi.fn(), setScroll: vi.fn(), resize: vi.fn(), frame: vi.fn(), dispose: vi.fn(),
 };
 
+vi.mock('./statsFlag', () => ({ statsRequested: vi.fn(() => false) }));
 vi.mock('./webgl', () => ({ supportsWebGL2: vi.fn(() => true) }));
 vi.mock('./noiseField', () => ({ createNoiseField: vi.fn(() => fieldMock) }));
 vi.mock('../usePrefersReducedMotion', () => ({ usePrefersReducedMotion: vi.fn(() => false) }));
@@ -150,5 +152,26 @@ describe('scroll drag', () => {
     vi.advanceTimersByTime(100);
     expect(fieldMock.setScroll.mock.calls.filter((c) => c[0] !== 0)).toHaveLength(0);
     vi.mocked(usePrefersReducedMotion).mockReturnValue(false);
+  });
+});
+
+describe('?stats meter', () => {
+  beforeEach(() => { vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null); });
+  afterEach(() => {
+    vi.mocked(statsRequested).mockReturnValue(false);
+    vi.restoreAllMocks();
+  });
+
+  test('no meter unless ?stats is present', () => {
+    render(<PageField mode="dark" onFallback={() => {}} />);
+    expect(document.querySelector('.field-stats')).toBeNull();
+  });
+
+  test('meter appears with ?stats and goes away on unmount', () => {
+    vi.mocked(statsRequested).mockReturnValue(true);
+    const { unmount } = render(<PageField mode="dark" onFallback={() => {}} />);
+    expect(document.querySelector('.field-stats')).not.toBeNull();
+    unmount();
+    expect(document.querySelector('.field-stats')).toBeNull();
   });
 });
