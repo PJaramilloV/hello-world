@@ -178,3 +178,52 @@ p, a, h1, h2, h3, h4, h5, label, button {
   z-index: -1;
   pointer-events: none;
 }
+
+// Dark mode: the field sits 20% darker everywhere (canvas at 80% over a darker page
+// colour), which is the look the hero used to have on its own. One uniform tint, no seam.
+.dark-mode.page-field-on {
+  background-color: #0a0e12;
+}
+
+.dark-mode .page-field {
+  opacity: 0.8;
+}
+
+// Sections sit on panels so their text stays legible over the field.
+.page-field-on {
+  .skills-container,
+  .items-container,
+  .projects-container {
+    margin: 2.5% 5%;
+    padding: 2.5% 5%;
+    border-radius: 18px;
+    background: rgba(13, 17, 22, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  footer {
+    background: rgba(13, 17, 22, 0.86);
+  }
+
+  @media screen and (max-width: 768px) {
+    .skills-container,
+    .items-container,
+    .projects-container {
+      margin: 3% 2%;
+      padding: 4% 3%;
+    }
+  }
+}
+
+.light-mode.page-field-on {
+  .skills-container,
+  .items-container,
+  .projects-container {
+    background: rgba(248, 249, 250, 0.7);
+    border-color: rgba(0, 0, 0, 0.08);
+  }
+
+  footer {
+    background: rgba(248, 249, 250, 0.7);
+  }
+}
