@@ -144,6 +144,19 @@ describe('scroll drag', () => {
     expect(awake).toBeGreaterThan(idle + 2);
   });
 
+  test('a viewport height change while scrolled down is not read as scrolling', () => {
+    render(<PageField mode="dark" onFallback={() => {}} />);
+    vi.advanceTimersByTime(50);
+    setScrollY(5000);
+    vi.advanceTimersByTime(2000); // let the real scroll's drag die away
+    fieldMock.setScroll.mockClear();
+    // Phone address bar collapsing, or a window resize: no scrolling happened.
+    Object.defineProperty(window, 'innerHeight', { value: 700, configurable: true });
+    vi.advanceTimersByTime(100);
+    const max = Math.max(...fieldMock.setScroll.mock.calls.map((c) => Math.abs(c[0])));
+    expect(max).toBeLessThan(1e-3);
+  });
+
   test('reduced motion: no scroll drag', async () => {
     const { usePrefersReducedMotion } = await import('../usePrefersReducedMotion');
     vi.mocked(usePrefersReducedMotion).mockReturnValue(true);

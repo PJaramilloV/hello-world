@@ -75,8 +75,14 @@ export function createFieldStats(
       ...formatDeviceInfo(device, battery),
     ];
   };
+  // Someone is selecting the meter's text (the fallback when copying is unavailable).
+  const selecting = () => {
+    const selection = typeof window.getSelection === 'function' ? window.getSelection() : null;
+    return !!selection && !selection.isCollapsed && el.contains(selection.anchorNode);
+  };
   const render = () => {
-    if (disposed) return;
+    // Rewriting the text would drop the selection, so leave it alone until they are done.
+    if (disposed || selecting()) return;
     el.textContent = [`field stats · ${note || 'click to copy'}`, ...lines()].join('\n');
   };
   const report = () => [
@@ -90,6 +96,7 @@ export function createFieldStats(
   };
 
   const onClick = () => {
+    if (selecting()) return; // the click that ends a drag-select is not a copy request
     const text = report();
     let copy: Promise<void>;
     try {

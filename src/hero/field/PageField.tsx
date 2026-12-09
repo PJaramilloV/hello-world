@@ -57,7 +57,15 @@ export default function PageField({ mode, onFallback }: Props) {
     let stats: FieldStats | undefined;
     // Scroll position in field units, turned into a smoothed, capped velocity.
     const scrollMotion = createPointerMotion(MAX_SCROLL_SPEED);
-    const scrollPos = () => window.scrollY / (Math.max(window.innerHeight, 1) / 2);
+    // Built from pixel deltas, so a change in viewport height (a phone's address bar
+    // collapsing, a window resize) is not mistaken for scrolling.
+    let scrollUnits = 0, lastScrollY = window.scrollY;
+    const scrollPos = () => {
+      const y = window.scrollY;
+      scrollUnits += (y - lastScrollY) / (Math.max(window.innerHeight, 1) / 2);
+      lastScrollY = y;
+      return scrollUnits;
+    };
 
     const stop = () => { cancelAnimationFrame(raf); raf = 0; };
     const loop = (now: number) => {
@@ -76,6 +84,7 @@ export default function PageField({ mode, onFallback }: Props) {
       last = performance.now();
       // Forget where the page was, so scrolling done while paused doesn't fling the field.
       scrollMotion.reset();
+      lastScrollY = window.scrollY;
       raf = requestAnimationFrame(loop);
     };
 

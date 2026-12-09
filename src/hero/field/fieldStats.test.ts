@@ -73,3 +73,26 @@ test('dispose removes the meter and the globals', () => {
   expect((window as unknown as Record<string, unknown>).__fieldBench).toBeUndefined();
   expect((window as unknown as Record<string, unknown>).__fieldStep).toBeUndefined();
 });
+
+test('a text selection inside the meter survives the periodic refresh', () => {
+  create();
+  const el = meter()!;
+  const node = el.firstChild;
+  window.getSelection()!.selectAllChildren(el);
+  stats!.tick(0, false);
+  stats!.tick(600, false);
+  expect(el.firstChild).toBe(node);
+  expect(window.getSelection()!.toString()).toContain('field stats');
+  window.getSelection()!.removeAllRanges();
+});
+
+test('the click that ends a selection does not trigger a copy', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  setClipboard({ writeText });
+  create();
+  window.getSelection()!.selectAllChildren(meter()!);
+  meter()!.click();
+  await flush();
+  expect(writeText).not.toHaveBeenCalled();
+  window.getSelection()!.removeAllRanges();
+});
