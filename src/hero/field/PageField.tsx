@@ -4,8 +4,8 @@ import { usePrefersReducedMotion } from '../usePrefersReducedMotion';
 import { createFrameScheduler, FIELD_SCHEDULE } from './scheduler';
 import { supportsWebGL2 } from './webgl';
 import { createNoiseField, type NoiseField } from './noiseField';
+import { fieldPixelRatio } from './resolution';
 
-const MAX_DPR = 1.5;
 const MAX_DT = 1 / 30;
 const REDUCED_MOTION_STEPS = 120;
 
@@ -66,7 +66,7 @@ export default function PageField({ mode, onFallback }: Props) {
 
     const layout = () => {
       const rect = canvas.getBoundingClientRect();
-      field.resize(rect.width, rect.height, Math.min(window.devicePixelRatio || 1, MAX_DPR));
+      field.resize(rect.width, rect.height, fieldPixelRatio(rect.width, rect.height, window.devicePixelRatio));
       if (reduced) {
         // One settled, frozen frame.
         for (let i = 0; i < REDUCED_MOTION_STEPS; i++) field.frame(1 / 60, 1);

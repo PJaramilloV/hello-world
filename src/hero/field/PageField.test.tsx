@@ -60,3 +60,16 @@ test('reduced motion: theme change redraws the frozen frame', async () => {
   expect(fieldMock.frame).toHaveBeenCalled();
   vi.mocked(usePrefersReducedMotion).mockReturnValue(false);
 });
+
+test('sizes the field with the capped pixel ratio', () => {
+  const rectSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect')
+    .mockReturnValue({ width: 2560, height: 1300, left: 0, top: 0 } as DOMRect);
+  const original = window.devicePixelRatio;
+  Object.defineProperty(window, 'devicePixelRatio', { value: 1.5, configurable: true });
+  render(<PageField mode="dark" onFallback={() => {}} />);
+  const [w, h, ratio] = fieldMock.resize.mock.calls.at(-1)!;
+  expect([w, h]).toEqual([2560, 1300]);
+  expect(ratio).toBeCloseTo(Math.sqrt(2.5e6 / (2560 * 1300)), 3);
+  rectSpy.mockRestore();
+  Object.defineProperty(window, 'devicePixelRatio', { value: original, configurable: true });
+});
